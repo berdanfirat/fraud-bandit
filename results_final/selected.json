@@ -1,0 +1,161 @@
+{
+ "egreedy|F2|50": {
+  "spec": {
+   "epsilon": 0.02,
+   "kind": "egreedy"
+  },
+  "tune_ratio": 0.8595281336015278
+ },
+ "linucb|F2|50": {
+  "spec": {
+   "alpha": 0.1,
+   "kind": "linucb"
+  },
+  "tune_ratio": 0.89029731118429
+ },
+ "dlinucb|F2|50": {
+  "spec": {
+   "alpha": 0.1,
+   "gamma": 0.99,
+   "kind": "dlinucb"
+  },
+  "tune_ratio": 0.8906050955975201
+ },
+ "swlinucb|F2|50": {
+  "spec": {
+   "alpha": 0.1,
+   "kind": "swlinucb",
+   "window": 28
+  },
+  "tune_ratio": 0.8885870602700116
+ },
+ "ts|F2|50": {
+  "spec": {
+   "kind": "ts",
+   "v": 0.1
+  },
+  "tune_ratio": 0.8767101788909356
+ },
+ "hybrid|F2|50": {
+  "spec": {
+   "alpha": 0.3,
+   "alpha_u": 0.003,
+   "kind": "hybrid"
+  },
+  "tune_ratio": 0.8847244497946648
+ },
+ "hybrid|F1|50": {
+  "spec": {
+   "alpha": 0.3,
+   "alpha_u": 0.01,
+   "kind": "hybrid"
+  },
+  "tune_ratio": 0.7932790993925993
+ },
+ "egreedy|F2|100": {
+  "spec": {
+   "epsilon": 0.02,
+   "kind": "egreedy"
+  },
+  "tune_ratio": 0.8809404020663504
+ },
+ "linucb|F2|100": {
+  "spec": {
+   "alpha": 0.01,
+   "kind": "linucb"
+  },
+  "tune_ratio": 0.8916317180759253
+ },
+ "dlinucb|F2|100": {
+  "spec": {
+   "alpha": 0.1,
+   "gamma": 0.99,
+   "kind": "dlinucb"
+  },
+  "tune_ratio": 0.8908283697254945
+ },
+ "swlinucb|F2|100": {
+  "spec": {
+   "alpha": 0.1,
+   "kind": "swlinucb",
+   "window": 56
+  },
+  "tune_ratio": 0.8911240116846785
+ },
+ "ts|F2|100": {
+  "spec": {
+   "kind": "ts",
+   "v": 0.01
+  },
+  "tune_ratio": 0.8883868387699421
+ },
+ "hybrid|F2|100": {
+  "spec": {
+   "alpha": 0.3,
+   "alpha_u": 0.0,
+   "kind": "hybrid"
+  },
+  "tune_ratio": 0.8830275360255464
+ },
+ "hybrid|F1|100": {
+  "spec": {
+   "alpha": 0.3,
+   "alpha_u": 0.01,
+   "kind": "hybrid"
+  },
+  "tune_ratio": 0.7491578537925841
+ },
+ "egreedy|F2|200": {
+  "spec": {
+   "epsilon": 0.05,
+   "kind": "egreedy"
+  },
+  "tune_ratio": 0.9082599796477592
+ },
+ "linucb|F2|200": {
+  "spec": {
+   "alpha": 0.03,
+   "kind": "linucb"
+  },
+  "tune_ratio": 0.9098890906738923
+ },
+ "dlinucb|F2|200": {
+  "spec": {
+   "alpha": 0.3,
+   "gamma": 0.9,
+   "kind": "dlinucb"
+  },
+  "tune_ratio": 0.9118122074444234
+ },
+ "swlinucb|F2|200": {
+  "spec": {
+   "alpha": 0.3,
+   "kind": "swlinucb",
+   "window": 28
+  },
+  "tune_ratio": 0.9108997195262711
+ },
+ "ts|F2|200": {
+  "spec": {
+   "kind": "ts",
+   "v": 0.03
+  },
+  "tune_ratio": 0.9088473502909028
+ },
+ "hybrid|F2|200": {
+  "spec": {
+   "alpha": 0.3,
+   "alpha_u": 0.01,
+   "kind": "hybrid"
+  },
+  "tune_ratio": 0.9096220716519758
+ },
+ "hybrid|F1|200": {
+  "spec": {
+   "alpha": 0.3,
+   "alpha_u": 0.3,
+   "kind": "hybrid"
+  },
+  "tune_ratio": 0.7899433068264314
+ }
+}

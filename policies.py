@@ -4,16 +4,13 @@ Hepsi aynı arayüzü kullanır:
     sel = policy.select(X, c, B, rng, y=None)   # y yalnızca Oracle'a verilir
     policy.update(X[sel], y[sel], c[sel])       # yalnızca seçilenlerin etiketi
     policy.end_day()
-
-LinUCB ailesinde öğrenme hedefi iki şekilde kurulabilir:
-    target="y"  (önerilen):  θ̂ fraud olasılığını öğrenir; skor = c · (x'θ̂ + α·√(x'A⁻¹x))
-    target="cy" (raporun ilk hâli): θ̂ doğrudan r = c·y'yi öğrenir; skor = x'θ̂ + α·√(x'A⁻¹x)
-Her iki durumda da gerçekleşen ödül r = c·y'dir; değişen yalnızca modelin öğrendiği hedeftir.
 """
 from collections import deque
 
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve, solve_triangular
+from scipy.optimize import minimize
+from scipy.special import expit
 
 
 def _top_b(score, B, rng):
@@ -48,7 +45,7 @@ class RandomPolicy(Policy):
 
 
 class OraclePolicy(Policy):
-    """Teorik üst sınır: o günün gerçek fraud'larından tutarı en yüksek B işlem."""
+    """Teorik üst sınır: o günün gerçek sahteciliklerinden tutarı en yüksek B işlem."""
     name = "Oracle"
     needs_labels = True
 
@@ -57,15 +54,7 @@ class OraclePolicy(Policy):
 
 
 class LinUCB(Policy):
-    """Paylaşımlı parametreli (Li vd. 2010, tek model) bütçe kısıtlı LinUCB.
-
-    memory:
-        None                -> standart LinUCB (A sürekli büyür)
-        ("discount", γ)     -> Discounted LinUCB: A ← γA + ΣxxT + (1-γ)λI, b ← γb + Σrx
-                               (Russac vd. 2019 ağırlıklı ridge yaklaşımının tek-matris
-                               basitleştirmesi; γ gün başına uygulanır)
-        ("window", W)       -> Sliding-Window LinUCB: yalnızca son W günün gözlemleri
-    """
+    """Paylaşımlı parametreli (Li vd. 2010, tek model) bütçe kısıtlı LinUCB."""
 
     def __init__(self, d, alpha=1.0, lam=1.0, target="y", memory=None, name=None):
         self.d, self.alpha, self.lam, self.target, self.memory = d, alpha, lam, target, memory
@@ -95,7 +84,6 @@ class LinUCB(Policy):
         mean = X @ self.theta
         if self.alpha == 0:
             return mean, np.zeros_like(mean)
-        # √(x'A⁻¹x) = ‖L⁻¹x‖  (A = LLᵀ), tüm işlemler için tek seferde
         V = solve_triangular(self._chol[0], X.T, lower=True, check_finite=False)
         width = np.sqrt(np.einsum("ij,ij->j", V, V))
         return mean, width
@@ -122,7 +110,7 @@ class LinUCB(Policy):
             g = self.memory[1]
             self.A = g * self.A + self._dA + (1 - g) * self.lam * np.eye(self.d)
             self.b = g * self.b + self._db
-        else:  # sliding window
+        else:
             self._hist.append((self._dA.copy(), self._db.copy()))
             self.A = self.lam * np.eye(self.d) + sum(h[0] for h in self._hist)
             self.b = sum(h[1] for h in self._hist)
@@ -151,8 +139,7 @@ class EpsilonGreedy(LinUCB):
 
 
 class LinTS(LinUCB):
-    """Doğrusal Thompson Örneklemesi (Agrawal ve Goyal 2013): her gün θ̃ ~ N(θ̂, v² A⁻¹) örneklenir,
-    skor = c · x'θ̃ (günün tüm işlemleri için aynı θ̃). Belirsizlik primi yoktur."""
+    """Doğrusal Thompson Örneklemesi (Agrawal ve Goyal 2013)."""
 
     def __init__(self, d, v=0.3, lam=1.0, name=None):
         super().__init__(d, alpha=0.0, lam=lam, target="y", memory=None, name=name or f"Thompson (v={v:g})")
@@ -165,18 +152,11 @@ class LinTS(LinUCB):
 
 
 class HybridTerminalLinUCB(LinUCB):
-    """Terminal düzeyinde belirsizlik içeren hibrit LinUCB (Li vd. 2010'daki paylaşımlı + kola özel
-    parametre fikrinin terminal sabit terimine uyarlanması).
-
-    p̂ = x'θ̂ + β̂_u,  β̂_u = Σ_u (y − x'θ̂) / (n_u + λ_u)   (terminal u için ridge sabit terim)
-    skor = c · ( x'θ̂ + β̂_u + α·√(x'A⁻¹x) + α_u / √(λ_u + n_u) )
-    n_u ve toplamlar günlük ρ oranıyla üstel olarak eskitilir (saldırı süresi sınırlı).
-    Yalnızca politikanın KENDİ incelediği işlemler terminal istatistiklerine girer.
-    """
+    """Terminal düzeyinde belirsizlik içeren hibrit LinUCB."""
 
     def __init__(self, d, n_term, alpha=0.3, alpha_u=0.05, lam=1.0, lam_u=1.0, rho=0.97, name=None):
         super().__init__(d, alpha=alpha, lam=lam, target="y", memory=None,
-                         name=name or f"Hibrit LinUCB (α={alpha:g}, α_u={alpha_u:g})")
+                         name=name or f"Hibrit LinUCB (α={alpha:g}, αu={alpha_u:g})")
         self.alpha_u, self.lam_u, self.rho, self.n_term = alpha_u, lam_u, rho, n_term
         self.Sy = np.zeros(n_term)
         self.Sn = np.zeros(n_term)
@@ -189,7 +169,7 @@ class HybridTerminalLinUCB(LinUCB):
     def select(self, X, c, B, rng, y=None):
         mean, width = self.predict(X)
         u = self._term
-        s = self.rho ** self.t                     # saklanan değerler ρ^{-t} ile ölçeklenmiştir
+        s = self.rho ** self.t
         n_u = self.Sn[u] * s
         resid = (self.Sy[u] - np.einsum("ij,j->i", self.Sx[u], self.theta)) * s
         beta = resid / (n_u + self.lam_u)
@@ -206,14 +186,67 @@ class HybridTerminalLinUCB(LinUCB):
         np.add.at(self.Sx, u, Xs.astype(np.float64) * w)
 
 
-def make_policy(spec: dict, d: int, lam: float = 1.0, n_term: int = 0) -> Policy:
-    """spec örnekleri:
-        {"kind": "oracle"}, {"kind": "random"}, {"kind": "greedy"},
-        {"kind": "egreedy", "epsilon": 0.1}, {"kind": "linucb", "alpha": 0.3},
-        {"kind": "dlinucb", "alpha": 0.3, "gamma": 0.95},
-        {"kind": "swlinucb", "alpha": 0.3, "window": 28}
-    Ortak: "target": "y" | "cy"
+class OnlineLogisticRegression(Policy):
+    """Kısmi geri bildirim altında günlük güncellenen L2-düzenlileştirilmiş lojistik regresyon.
+
+    Kalibre edilmiş olasılık tahmini p̂ = σ(x'w) ∈ (0, 1) üretir; sıralama skoru c · p̂'dir.
+    Sıcak başlangıçlı L-BFGS-B ile her gün yalnızca o güne kadar incelenen işlemler üzerinde çözülür.
     """
+
+    def __init__(self, d, lam=1.0, name=None):
+        self.d = d
+        self.lam = float(lam)
+        self.w = np.zeros(d, dtype=np.float64)
+        self._lam_vec = np.full(d, self.lam, dtype=np.float64)
+        self._lam_vec[0] = 1e-4  # sabit terim (intercept) için sayısal kararlılık
+        self._cap = 4096
+        self._n = 0
+        self._X = np.empty((self._cap, d), dtype=np.float64)
+        self._y = np.empty(self._cap, dtype=np.float64)
+        self.name = name or f"Lojistik Reg. (λ={self.lam:g})"
+
+    def predict_proba(self, X):
+        z = np.clip(X.astype(np.float64, copy=False) @ self.w, -35.0, 35.0)
+        return expit(z)
+
+    def select(self, X, c, B, rng, y=None):
+        if self._n == 0:
+            return _top_b(np.zeros(X.shape[0], dtype=np.float64), B, rng)
+        return _top_b(c * self.predict_proba(X), B, rng)
+
+    def update(self, Xs, ys, cs):
+        m = Xs.shape[0]
+        if self._n + m > self._cap:
+            while self._n + m > self._cap:
+                self._cap *= 2
+            Xn = np.empty((self._cap, self.d), dtype=np.float64)
+            yn = np.empty(self._cap, dtype=np.float64)
+            Xn[:self._n] = self._X[:self._n]
+            yn[:self._n] = self._y[:self._n]
+            self._X, self._y = Xn, yn
+        self._X[self._n:self._n + m] = Xs
+        self._y[self._n:self._n + m] = ys
+        self._n += m
+
+    def end_day(self):
+        if self._n == 0:
+            return
+        X = self._X[:self._n]
+        y = self._y[:self._n]
+        lam_v = self._lam_vec
+
+        def obj_grad(w):
+            z = np.clip(X @ w, -35.0, 35.0)
+            loss = float(np.sum(np.logaddexp(0.0, z) - y * z) + 0.5 * np.dot(lam_v, w * w))
+            p = expit(z)
+            grad = X.T @ (p - y) + lam_v * w
+            return loss, grad
+
+        res = minimize(obj_grad, self.w, method="L-BFGS-B", jac=True, options={"maxiter": 60, "ftol": 1e-7})
+        self.w = res.x
+
+
+def make_policy(spec: dict, d: int, lam: float = 1.0, n_term: int = 0) -> Policy:
     k, tgt = spec["kind"], spec.get("target", "y")
     if k == "oracle":
         return OraclePolicy()
@@ -233,4 +266,6 @@ def make_policy(spec: dict, d: int, lam: float = 1.0, n_term: int = 0) -> Policy
         return LinTS(d, v=spec["v"], lam=lam)
     if k == "hybrid":
         return HybridTerminalLinUCB(d, n_term, alpha=spec.get("alpha", 0.3), alpha_u=spec["alpha_u"], lam=lam)
+    if k == "logreg":
+        return OnlineLogisticRegression(d, lam=spec.get("lam", lam))
     raise ValueError(f"Bilinmeyen politika: {k}")

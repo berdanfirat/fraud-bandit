@@ -1,25 +1,25 @@
 {
  "egreedy|F2|50": {
   "spec": {
-   "epsilon": 0.02,
+   "epsilon": 0.01,
    "kind": "egreedy"
   },
-  "tune_ratio": 0.8595281336015278
+  "tune_ratio": 0.8635357361562366
  },
  "linucb|F2|50": {
   "spec": {
-   "alpha": 0.1,
+   "alpha": 0.01,
    "kind": "linucb"
   },
-  "tune_ratio": 0.89029731118429
+  "tune_ratio": 0.88103402405649
  },
  "dlinucb|F2|50": {
   "spec": {
    "alpha": 0.1,
-   "gamma": 0.99,
+   "gamma": 0.9,
    "kind": "dlinucb"
   },
-  "tune_ratio": 0.8906050955975201
+  "tune_ratio": 0.8853487117686739
  },
  "swlinucb|F2|50": {
   "spec": {
@@ -27,67 +27,74 @@
    "kind": "swlinucb",
    "window": 28
   },
-  "tune_ratio": 0.8885870602700116
+  "tune_ratio": 0.8862475630867003
  },
  "ts|F2|50": {
   "spec": {
    "kind": "ts",
    "v": 0.1
   },
-  "tune_ratio": 0.8767101788909356
+  "tune_ratio": 0.8832609354691602
  },
  "hybrid|F2|50": {
   "spec": {
    "alpha": 0.3,
-   "alpha_u": 0.003,
+   "alpha_u": 0.0,
    "kind": "hybrid"
   },
-  "tune_ratio": 0.8847244497946648
+  "tune_ratio": 0.8744901145906206
  },
  "hybrid|F1|50": {
   "spec": {
    "alpha": 0.3,
-   "alpha_u": 0.01,
+   "alpha_u": 0.0,
    "kind": "hybrid"
   },
-  "tune_ratio": 0.7932790993925993
+  "tune_ratio": 0.7937160223587084
+ },
+ "logreg|F2|50": {
+  "spec": {
+   "kind": "logreg",
+   "lam": 0.1
+  },
+  "tune_ratio": 0.908949650783005
  },
  "egreedy|F2|100": {
   "spec": {
    "epsilon": 0.02,
    "kind": "egreedy"
   },
-  "tune_ratio": 0.8809404020663504
+  "tune_ratio": 0.87858653824487
  },
  "linucb|F2|100": {
   "spec": {
    "alpha": 0.01,
    "kind": "linucb"
   },
-  "tune_ratio": 0.8916317180759253
+  "tune_ratio": 0.8833313571986314
  },
  "dlinucb|F2|100": {
   "spec": {
    "alpha": 0.1,
-   "gamma": 0.99,
+   "gamma": 0.9,
    "kind": "dlinucb"
   },
-  "tune_ratio": 0.8908283697254945
+  "tune_ratio": 0.8881582989188332
  },
  "swlinucb|F2|100": {
   "spec": {
    "alpha": 0.1,
    "kind": "swlinucb",
-   "window": 56
+   "window": 14
   },
-  "tune_ratio": 0.8911240116846785
+  "tune_ratio": 0.8877895628652702
  },
  "ts|F2|100": {
   "spec": {
    "kind": "ts",
-   "v": 0.01
+   "v": 0.1
   },
-  "tune_ratio": 0.8883868387699421
+  "tune_ratio": 0.8833658645289213
  },
  "hybrid|F2|100": {
   "spec": {
@@ -95,29 +102,36 @@
    "alpha_u": 0.0,
    "kind": "hybrid"
   },
-  "tune_ratio": 0.8830275360255464
+  "tune_ratio": 0.8730583560970319
  },
  "hybrid|F1|100": {
   "spec": {
    "alpha": 0.3,
-   "alpha_u": 0.01,
+   "alpha_u": 0.0,
    "kind": "hybrid"
   },
-  "tune_ratio": 0.7491578537925841
+  "tune_ratio": 0.7523090638050406
+ },
+ "logreg|F2|100": {
+  "spec": {
+   "kind": "logreg",
+   "lam": 10.0
+  },
+  "tune_ratio": 0.8883114048506915
  },
  "egreedy|F2|200": {
   "spec": {
-   "epsilon": 0.05,
+   "epsilon": 0.01,
    "kind": "egreedy"
   },
-  "tune_ratio": 0.9082599796477592
+  "tune_ratio": 0.9057088443098342
  },
  "linucb|F2|200": {
   "spec": {
-   "alpha": 0.03,
+   "alpha": 0.3,
    "kind": "linucb"
   },
-  "tune_ratio": 0.9098890906738923
+  "tune_ratio": 0.9066879903480103
  },
  "dlinucb|F2|200": {
   "spec": {
@@ -125,37 +139,44 @@
    "gamma": 0.9,
    "kind": "dlinucb"
   },
-  "tune_ratio": 0.9118122074444234
+  "tune_ratio": 0.9106830221463137
  },
  "swlinucb|F2|200": {
   "spec": {
    "alpha": 0.3,
    "kind": "swlinucb",
-   "window": 28
+   "window": 7
   },
-  "tune_ratio": 0.9108997195262711
+  "tune_ratio": 0.9103217072640863
  },
  "ts|F2|200": {
   "spec": {
    "kind": "ts",
-   "v": 0.03
+   "v": 0.3
   },
-  "tune_ratio": 0.9088473502909028
+  "tune_ratio": 0.9082883090944655
  },
  "hybrid|F2|200": {
   "spec": {
    "alpha": 0.3,
-   "alpha_u": 0.01,
+   "alpha_u": 0.0,
    "kind": "hybrid"
   },
-  "tune_ratio": 0.9096220716519758
+  "tune_ratio": 0.903977747275559
  },
  "hybrid|F1|200": {
   "spec": {
    "alpha": 0.3,
-   "alpha_u": 0.3,
+   "alpha_u": 0.1,
    "kind": "hybrid"
   },
-  "tune_ratio": 0.7899433068264314
+  "tune_ratio": 0.7940670265350688
+ },
+ "logreg|F2|200": {
+  "spec": {
+   "kind": "logreg",
+   "lam": 1.0
+  },
+  "tune_ratio": 0.9101195306328447
  }
 }

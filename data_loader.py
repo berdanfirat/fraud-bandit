@@ -1,4 +1,4 @@
-"""ULB sentetik kredi kartı verisini yükler ve simülasyona hazır NumPy dizilerine çevirir."""
+"""ULB sentetik kredi kartı verisini yükler ve kanonik sıralı NumPy dizilerine çevirir."""
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,17 +26,23 @@ class TxData:
         return slice(int(self.day_ptr[t]), int(self.day_ptr[t + 1]))
 
 
-def load_raw(data_dir) -> pd.DataFrame:
-    data_dir = Path(data_dir)
-    files = sorted(data_dir.glob("*.pkl"))
+def load_raw(data_path) -> pd.DataFrame:
+    """Hem tek .pkl dosyasını hem de günlük .pkl dosyalarının bulunduğu klasörü okur."""
+    p = Path(data_path)
+    if p.is_file():
+        return pd.read_pickle(p)
+    files = sorted(p.glob("*.pkl"))
     if not files:
-        raise FileNotFoundError(f"{data_dir} içinde .pkl dosyası bulunamadı. config.DATA_DIR'i kontrol et.")
-    df = pd.concat([pd.read_pickle(f) for f in files], ignore_index=True)
-    return df
+        raise FileNotFoundError(f"{p} içinde .pkl dosyası bulunamadı. config.DATA_DIR'i kontrol et.")
+    return pd.concat([pd.read_pickle(f) for f in files], ignore_index=True)
 
 
 def to_arrays(df: pd.DataFrame) -> TxData:
-    df = df.sort_values(["TX_DATETIME", "TRANSACTION_ID"], kind="mergesort").reset_index(drop=True)
+    # Kanonik sıralama: aynı saniyedeki işlemler hazır veri ve seed0.pkl arasında birebir aynı sıraya gelir.
+    df = df.sort_values(
+        ["TX_DATETIME", "CUSTOMER_ID", "TERMINAL_ID", "TX_AMOUNT", "TRANSACTION_ID"],
+        kind="mergesort",
+    ).reset_index(drop=True)
     day = df["TX_TIME_DAYS"].astype(np.int64).to_numpy()
     day = (day - day.min()).astype(np.int32)
     term_codes, _ = pd.factorize(df["TERMINAL_ID"].astype(np.int64), sort=True)
@@ -61,8 +67,13 @@ def to_arrays(df: pd.DataFrame) -> TxData:
     )
 
 
-def load(data_dir) -> TxData:
-    return to_arrays(load_raw(data_dir))
+def load(data_path) -> TxData:
+    return to_arrays(load_raw(data_path))
+
+
+def load_pickle(path) -> TxData:
+    """simgen/make_seed.py ile üretilmiş tek dosyalık veri kümesini yükler."""
+    return to_arrays(pd.read_pickle(path))
 
 
 def summary(df: pd.DataFrame) -> pd.DataFrame:
@@ -74,17 +85,12 @@ def summary(df: pd.DataFrame) -> pd.DataFrame:
         ("Gün sayısı", f"{days.nunique()}"),
         ("Tarih aralığı", f"{df.TX_DATETIME.min().date()} – {df.TX_DATETIME.max().date()}"),
         ("Müşteri / Terminal", f"{df.CUSTOMER_ID.nunique():,} / {df.TERMINAL_ID.nunique():,}"),
-        ("Toplam fraud (oran)", f"{int(df.TX_FRAUD.sum()):,} (%{100 * df.TX_FRAUD.mean():.2f})"),
+        ("Toplam sahtecilik (oran)", f"{int(df.TX_FRAUD.sum()):,} (%{100 * df.TX_FRAUD.mean():.2f})"),
         ("Günlük işlem (ort ± std)", f"{per_day.n.mean():.0f} ± {per_day.n.std():.0f}"),
-        ("Günlük fraud (ort, min–maks)", f"{per_day.f.mean():.1f} ({per_day.f.min()}–{per_day.f.max()})"),
+        ("Günlük sahtecilik (ort, min–maks)", f"{per_day.f.mean():.1f} ({per_day.f.min()}–{per_day.f.max()})"),
     ]
     for s in (1, 2, 3):
         sub = df[df.TX_FRAUD_SCENARIO == s]
         rows.append((f"Senaryo {s}: adet / ort. tutar", f"{len(sub):,} / {sub.TX_AMOUNT.mean():.1f}"))
     rows.append(("Temiz işlem ort. tutar", f"{df.loc[df.TX_FRAUD == 0, 'TX_AMOUNT'].mean():.1f}"))
     return pd.DataFrame(rows, columns=["Ölçüt", "Değer"])
-
-
-def load_pickle(path) -> TxData:
-    """simgen/make_seed.py ile üretilmiş tek dosyalık veri kümesini yükler."""
-    return to_arrays(pd.read_pickle(path))

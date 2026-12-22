@@ -1,15 +1,7 @@
-"""Isınma dönemi nedenselliği testi.
-
-t1 = 20. günden itibaren tüm işlemlerin etiketleri ve tutarları rastgele değiştirilir. Politikanın t1'den ÖNCEKİ
-günlerdeki seçimleri birebir aynı kalmalıdır.
-
-  causal_warmup=False (raporlanan ana sonuçlar): ısınma içi günlerin ölçekleme istatistikleri ilk 30 günün
-      tamamından hesaplandığı için test BAŞARISIZ olması beklenir (bilinen, raporda sınırlandırılmış etki).
-  causal_warmup=True : test GEÇMELİDİR.
-
-Çalıştırma:  python tests/test_warmup_causality.py --data <veri klasörü>
-"""
-import argparse, copy, sys
+"""Isınma dönemi nedenselliği testi (Greedy, LinUCB ve Lojistik Regresyon)."""
+import argparse
+import copy
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -37,20 +29,24 @@ def sels(data, spec, fs, causal, t1):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--data", default=str(C.DATA_DIR)); ap.add_argument("--pkl", default=None)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", default=str(C.DATA_DIR))
+    ap.add_argument("--pkl", default=None)
     a = ap.parse_args()
     data = DL.load_pickle(a.pkl) if a.pkl else DL.load(a.data)
-    t1 = 20; rng = np.random.default_rng(0)
+    t1 = 20
+    rng = np.random.default_rng(0)
     pert = perturb(data, t1, rng)
     ok_causal = True
     for causal in (False, True):
         for fs in ("F0", "F2"):
-            for spec in ({"kind": "greedy"}, {"kind": "linucb", "alpha": 0.3}):
+            for spec in ({"kind": "greedy"}, {"kind": "linucb", "alpha": 0.3}, {"kind": "logreg", "lam": 1.0}):
                 b, p = sels(data, spec, fs, causal, t1), sels(pert, spec, fs, causal, t1)
                 same = all(np.array_equal(x, y) for x, y in zip(b, p))
                 nd = sum(not np.array_equal(x, y) for x, y in zip(b, p))
                 print(f"[ısınma-nedensellik causal={causal!s:<5}] {fs} {spec['kind']:<7} gün<{t1} seçimleri aynı: {same} (farklı gün sayısı: {nd})")
-                if causal: ok_causal &= same
+                if causal:
+                    ok_causal &= same
     print("SONUÇ (nedensel mod):", "GEÇTİ" if ok_causal else "BAŞARISIZ")
     sys.exit(0 if ok_causal else 1)
 

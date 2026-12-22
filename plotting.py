@@ -12,7 +12,7 @@ import pandas as pd  # noqa: E402
 # Sabit renk ataması (renk politikayı takip eder, sıralamayı değil)
 KIND_COLOR = {
     "greedy": "#257de0", "egreedy": "#f47230", "linucb": "#008a17",
-    "dlinucb": "#6a4ce2", "swlinucb": "#ec4647", "oracle": "#191919", "random": "#9c9c9c",
+    "dlinucb": "#6a4ce2", "swlinucb": "#ec4647", "oracle": "#191919", "random": "#9c9c9c","logreg": "#00897b",
 }
 KIND_STYLE = {"oracle": "--", "random": ":"}
 FS_COLOR = {"F0": "#257de0", "F1": "#f47230", "F2": "#6a4ce2"}
@@ -58,7 +58,7 @@ def _main_selection(daily, B):
     keep = {
         "kind=oracle", "kind=random", "kind=greedy|target=y" if False else "kind=greedy",
         "epsilon=0.1|kind=egreedy", "alpha=0.3|kind=linucb",
-        "alpha=0.3|gamma=0.95|kind=dlinucb", "alpha=0.3|kind=swlinucb|window=28",
+        "alpha=0.3|gamma=0.95|kind=dlinucb", "alpha=0.3|kind=swlinucb|window=28", "kind=logreg|lam=1.0",
     }
     d = daily[(daily.exp == "E1") & (daily.B == B) & (daily.spec.isin(keep))]
     return d
@@ -140,7 +140,7 @@ def plot_alpha(summary, out):
 
 
 def _e1_main_summary(summary):
-    keep = ["kind=random", "kind=greedy", "epsilon=0.1|kind=egreedy", "alpha=0.3|kind=linucb",
+    keep = ["kind=random", "kind=greedy", "kind=logreg|lam=1.0", "epsilon=0.1|kind=egreedy", "alpha=0.3|kind=linucb",
             "alpha=0.3|gamma=0.95|kind=dlinucb", "alpha=0.3|kind=swlinucb|window=28", "kind=oracle"]
     s = summary[(summary.exp == "E1") & summary.spec.isin(keep)].copy()
     s["_o"] = s.spec.map({k: i for i, k in enumerate(keep)})
@@ -279,7 +279,7 @@ def write_tables(summary, out, data_summary=None):
     e2["alpha"] = e2.spec.str.extract(r"alpha=([\d.]+)").astype(float).fillna(0.0)[0]
     piv = e2.pivot_table(index=["target", "alpha"], columns="B", values="oracle_orani")
     piv.index = [("y (önerilen)" if tg == "y" else "c·y (ilk hâl)", a) for tg, a in piv.index]
-    piv = piv.map(lambda v: "%" + _tr(100 * v, 1))
+    piv = piv.applymap(lambda v: "%" + _tr(100 * v, 1))
     piv.index = [f"{a} — α={_tr(b, 1) if 0 < b < 1 else _tr(b)}" for a, b in piv.index]
     piv.index.name = "Hedef — α"
     piv.columns = [f"B={c}" for c in piv.columns]
@@ -290,7 +290,7 @@ def write_tables(summary, out, data_summary=None):
     p3 = e3.pivot_table(index="policy", columns="feature_set", values=["oracle_orani", "s2_adet_yakalama"])
     p3 = p3.loc[[o for o in order if o in p3.index]]
     p3.index.name = "Politika"
-    p3 = p3.map(lambda v: "%" + _tr(100 * v, 1))
+    p3 = p3.applymap(lambda v: "%" + _tr(100 * v, 1))
     p3.columns = [f"{'Oracle oranı' if m == 'oracle_orani' else 'S2 yakalama'} {fs}" for m, fs in p3.columns]
     md += ["## Tablo 5. Öznitelik ablasyonu (B = 100)", "",
            "F0: statik + gecikmeli etiket (δ=7) · F1: statik + yalnızca analist geri bildirimi · F2: hepsi", "",

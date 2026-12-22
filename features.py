@@ -75,7 +75,7 @@ HINGE_QUANTILES = (0.5, 0.75, 0.9, 0.95, 0.99, 0.995, 0.999)
 
 
 def build_static_features(data: TxData, windows=(1, 7, 30), delay=7, warmup_days=30,
-                          report_rate=1.0, report_seed=7, causal_warmup=False) -> StaticFeatures:
+                          report_rate=1.0, report_seed=7, causal_warmup=True) -> StaticFeatures:
     """report_rate < 1: sahtecilik işlemlerinin yalnızca bu oranı gecikmeli etiket olarak bildirilir
     (eksik bildirim senaryosu); bildirilmeyen fraud gecikmeli bloğa temiz görünür.
 
